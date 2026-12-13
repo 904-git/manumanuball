@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>マヌマヌ★ボウリング</title>
 <style>
   html,body{margin:0;width:100%;height:100dvh;background:#1e1e24;display:flex;justify-content:center;align-items:center;overflow:hidden;user-select:none}
@@ -12,6 +15,11 @@
 <body>
 <canvas id="c" width="600" height="800"></canvas>
 <script>
+// ページ復元時（キャッシュ表示時）に最新へ自動リロード
+window.addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
+// 初回アクセス時にURLパラメータを付与してブラウザキャッシュを回避
+if(!location.search.includes("v=")){location.replace(location.pathname+"?v="+Date.now())}
+
 const c=document.getElementById("c"),ctx=c.getContext("2d"),W=600,H=800;
 const mk=(w,h,fn)=>{const v=document.createElement("canvas");v.width=w;v.height=h;fn(v.getContext("2d"));return v};
 let pinImg=mk(40,80,g=>{g.fillStyle="#fff";g.beginPath();g.ellipse(20,50,14,26,0,0,7);g.arc(20,16,10,0,7);g.fill();g.fillStyle="#e63946";g.fillRect(10,26,20,6)});
@@ -33,7 +41,7 @@ const load=(src,th,tol,cb)=>{
       g.putImageData(d,0,0);cb(mk(nw,th,r=>r.drawImage(cv,0,0,nw,th)));
     }catch{cb(mk(nw,th,r=>r.drawImage(im,0,0,nw,th)))}
   };
-  im.src=src;
+  im.src=src+"?t="+Date.now();
 };
 load("pin.png",105,50,r=>pinImg=r);load("ball.png",75,35,r=>ballImg=r);
 
@@ -86,16 +94,17 @@ c.onmousedown=c.ontouchstart=e=>{if(!e.button){e.preventDefault();pos(e);act()}}
     if(ball.x<122||ball.x>W-122){ball.x=Math.max(122,Math.min(W-122,ball.x));ball.vx=ball.spin=0}
     const pf=ball.spd/18;
     pins.forEach(p=>{
-      if(Math.hypot(ball.x-p.x,ball.y-p.y)<40){
+      if(Math.hypot(ball.x-p.x,ball.y-p.y)<36){
         p.ok=1;const a=Math.atan2(p.y-ball.y,p.x-ball.x)+ball.spin*.4,f=(8+Math.random()*5)*pf;
         Object.assign(p,{vx:Math.cos(a)*f+Math.random()*4-2,vy:Math.sin(a)*f-3,va:(Math.random()<.5?-14:14)*pf});
       }
     });
-    for(let i=0;i<pins.length;i++)for(let j=i+1;j<pins.length;j++){
+    for(let i=0;i<pins.length;i++)for(let j=0;j<pins.length;j++){
+      if(i===j)continue;
       const p1=pins[i],p2=pins[j];
-      if((p1.ok||p2.ok)&&Math.hypot(p1.x-p2.x,p1.y-p2.y)<31&&Math.hypot(p1.vx,p1.vy)+Math.hypot(p2.vx,p2.vy)>3.5){
-        p1.ok=p2.ok=1;const a=Math.atan2(p2.y-p1.y,p2.x-p1.x);
-        p2.vx+=Math.cos(a)*4.5*pf;p2.vy+=Math.sin(a)*4.5*pf;p2.va=Math.random()<.5?-10:10;
+      if(p1.ok&&!p2.ok&&Math.hypot(p1.x-p2.x,p1.y-p2.y)<28&&Math.hypot(p1.vx,p1.vy)>3.8){
+        p2.ok=1;const a=Math.atan2(p2.y-p1.y,p2.x-p1.x);
+        p2.vx=Math.cos(a)*5*pf;p2.vy=Math.sin(a)*5*pf;p2.va=Math.random()<.5?-12:12;
       }
     }
     if(ball.y<55){
