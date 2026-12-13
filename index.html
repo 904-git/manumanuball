@@ -2,18 +2,18 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate">
 <title>マヌマヌ★ボウリング</title>
 <style>
-  html,body{margin:0;width:100%;height:100dvh;background:#1e1e24;display:flex;justify-content:center;align-items:center;overflow:hidden;user-select:none}
+  html,body{margin:0;width:100%;height:100vh;height:100dvh;background:#1e1e24;display:flex;justify-content:center;align-items:center;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
   canvas{box-sizing:border-box;border:3px solid #444;border-radius:8px;cursor:crosshair;max-width:100%;max-height:100%;width:auto;height:auto}
 </style>
 </head>
 <body>
 <canvas id="c" width="600" height="800"></canvas>
 <script>
-window.onpageshow=e=>{if(e.persisted)location.reload()};
+window.onpageshow=function(e){if(e.persisted)location.reload()};
 if(!location.search.includes("v="))location.replace(location.pathname+"?v="+Date.now());
 
 const c=document.getElementById("c"),ctx=c.getContext("2d"),W=600,H=800;
@@ -35,13 +35,12 @@ const load=(src,th,tol,cb)=>{
         if(!p[k+3]||Math.abs(p[k]-r0)+Math.abs(p[k+1]-g0)+Math.abs(p[k+2]-b0)<=tol*3){p[k+3]=0;q.push(x+1,y,x-1,y,x,y+1,x,y-1)}
       }
       g.putImageData(d,0,0);cb(mk(nw,th,r=>r.drawImage(cv,0,0,nw,th)));
-    }catch{cb(mk(nw,th,r=>r.drawImage(im,0,0,nw,th)))}
+    }catch(e){cb(mk(nw,th,r=>r.drawImage(im,0,0,nw,th)))}
   };
   im.src=src+"?t="+Date.now();
 };
 load("pin.png",105,50,r=>pinImg=r);load("ball.png",75,35,r=>ballImg=r);
 
-// ph: 0=立ち位置(OK確定), 1=方向(即確定), 2=速度(即確定), 3=カーブ(即投球), 4=投球中
 let pins=[],ball={},frames=[],curF=0,prevSt=10,wait=0,msg="",over=0,mx=W/2,my=H/2,ph=0,pwr=.5,pD=1,crv=0,cD=1,ax=W/2,ay=245,drag=0;
 const resetP=()=>{pins=[];prevSt=10;for(let r=0;r<4;r++)for(let l=0;l<=r;l++)pins.push({x:W/2-r*26+l*52,y:245-r*42,vx:0,vy:0,a:0,va:0,ok:0})};
 const resetB=()=>{ball={x:W/2,y:H-115,vx:0,vy:0,spin:0,spd:0,a:0};ph=crv=0;pwr=.5;ax=W/2;ay=245};
@@ -49,7 +48,7 @@ const init=()=>{frames=Array.from({length:10},()=>[]);curF=wait=over=0;msg="";re
 init();
 
 const calc=()=>{
-  const all=frames.flat(),tot=[];let i=0,s=0;
+  const all=[].concat(...frames),tot=[];let i=0,s=0;
   for(let f=0;f<10&&frames[f].length;f++){
     const fr=frames[f];
     if(fr[0]===10){if(all[i+2]!==undefined)tot[f]=s+=10+all[i+1]+all[i+2];i++}
@@ -67,11 +66,9 @@ c.onmousedown=c.ontouchstart=e=>{
   if(e.button)return;e.preventDefault();pos(e);
   if(over)return init();if(wait||ph>=4)return;
   if(!ph){
-    // 位置決め中：OKボタン(x:492〜588, y:87〜121)なら次へ、それ以外は位置調整
     if(mx>=492&&mx<=588&&my>=87&&my<=121){ph=1;ax=mx;ay=245}
     else{drag=1;ball.x=Math.max(145,Math.min(W-145,mx))}
   }else{
-    // 方向・速度・カーブ中：やり直しボタンなら位置決めへ、それ以外は即決定して次へ
     if(mx>=482&&mx<=588&&my>=87&&my<=121)return undo();
     if(ph===1){ax=mx;ay=Math.min(my,H-200);ph=2;pwr=.2;pD=1}
     else if(ph===2){ph=3;crv=0;cD=1}
@@ -142,7 +139,7 @@ c.oncontextmenu=e=>e.preventDefault();
   }
 
   const rot=(im,x,y,a)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a*Math.PI/180);ctx.drawImage(im,-im.width/2,-im.height/2);ctx.restore()};
-  [...pins].sort((a,b)=>a.y-b.y).forEach(p=>rot(pinImg,p.x,p.y,p.a));rot(ballImg,ball.x,ball.y,ball.a);
+  pins.slice().sort((a,b)=>a.y-b.y).forEach(p=>rot(pinImg,p.x,p.y,p.a));rot(ballImg,ball.x,ball.y,ball.a);
 
   const{tot,final}=calc(),cw=W/10.5;
   ctx.fillStyle="#141414";ctx.fillRect(0,0,W,76);ctx.textAlign="center";ctx.textBaseline="middle";
@@ -163,13 +160,18 @@ c.oncontextmenu=e=>e.preventDefault();
   bar(30,"1.速度(パワー)",ph===2,x=>{const g=ctx.createLinearGradient(x,0,x+240,0);g.addColorStop(0,"#4cc9f0");g.addColorStop(.5,"#06d6a0");g.addColorStop(1,"#ef476f");ctx.fillStyle=g;ctx.fillRect(x,H-40,240*pwr,22)});
   bar(330,"2.カーブ(左 ← 直進 → 右)",ph===3,x=>{ctx.fillStyle="#666";ctx.fillRect(x+119,H-40,2,22);ctx.fillStyle="#f77f00";const w=120*crv;ctx.fillRect(w>=0?x+120:x+120+w,H-40,Math.abs(w),22)});
 
-  const box=(cx,y,w,h,t1,t2,bg="#fff",c1="#dc3232",f1=30)=>{ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(cx-w/2,y-h/2,w,h,12);ctx.fill();ctx.textAlign="center";ctx.fillStyle=c1;ctx.font=`bold ${f1}px sans-serif`;ctx.fillText(t1,cx,t2?y-20:y);if(t2){ctx.fillStyle="#141414";ctx.font="bold 20px sans-serif";ctx.fillText(t2,cx,y+25)}};
+  const box=(cx,y,w,h,t1,t2,bg="#fff",c1="#dc3232",f1=30)=>{
+    const x=cx-w/2,yt=y-h/2,r=12;
+    ctx.fillStyle=bg;ctx.beginPath();ctx.moveTo(x+r,yt);ctx.arcTo(x+w,yt,x+w,yt+h,r);ctx.arcTo(x+w,yt+h,x,yt+h,r);ctx.arcTo(x,yt+h,x,yt,r);ctx.arcTo(x,yt,x+w,yt,r);ctx.fill();
+    ctx.textAlign="center";ctx.fillStyle=c1;ctx.font="bold "+f1+"px sans-serif";ctx.fillText(t1,cx,t2?y-20:y);
+    if(t2){ctx.fillStyle="#141414";ctx.font="bold 20px sans-serif";ctx.fillText(t2,cx,y+25)}
+  };
   if(!wait&&!over&&ph<4){
-    box(242,104,460,34,["① タップで位置決め → OKで次へ","② タップで方向決定 (右クリックでやり直し)","③ タップで速度決定 (右クリックでやり直し)","④ タップでカーブ決定＆投球！"][ph],0,"rgba(0,0,0,.7)","#ffd166",15);
-  box(ph?535:540,104,ph?106:96,34,ph?"↩ やり直し":"✔ OK",0,ph?"#e63946":"#2a9d8f","#fff",14);
+    box(242,104,460,34,["① タップで位置決め → OKで次へ","② タップで方向決定","③ タップで速度決定","④ タップでカーブ決定＆投球！"][ph],0,"rgba(0,0,0,.7)","#ffd166",15);
+    box(ph?535:540,104,ph?106:96,34,ph?"↩ やり直し":"✔ OK",0,ph?"#e63946":"#2a9d8f","#fff",14);
   }
   if(msg)box(W/2,H/2,300,70,msg);
-  if(over)box(W/2,H/2,420,140,`最終スコア: ${final}点`,"クリックでもう一度遊ぶ");
+  if(over)box(W/2,H/2,420,140,"最終スコア: "+final+"点","タップでもう一度遊ぶ");
   requestAnimationFrame(loop);
 })();
 
